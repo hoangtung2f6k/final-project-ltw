@@ -36,8 +36,8 @@ function TopBar({ advancedFeatures, onToggleAdvanced }) {
   }
 
   return (
-    <AppBar className="topbar-appBar" position="absolute">
-      <Toolbar sx={{ display: "flex", justifyContent: "space-between", gap: 1, width: "100%", flexWrap: "wrap" }}>
+    <AppBar className="topbar-appBar" position="static">
+      <Toolbar sx={{ display: "flex", justifyContent: "space-between", gap: 1, width: "100%", flexWrap: "wrap", py: 1 }}>
         <Typography variant="h6" color="inherit">Nghiêm Xuân Hoàng Tùng</Typography>
         {loggedInUser ? (
           <>

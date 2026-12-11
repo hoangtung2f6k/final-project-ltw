@@ -1,6 +1,6 @@
 import "./App.css";
 import React, { useState } from "react";
-import { Grid, Paper, Typography } from "@mui/material";
+import { Paper, Typography } from "@mui/material";
 import { BrowserRouter as Router, Navigate, Route, Routes } from "react-router-dom";
 import TopBar from "./components/TopBar";
 import UserDetail from "./components/UserDetail";
@@ -20,14 +20,11 @@ function PhotoAppShell() {
   const protectedPage = (element) => <RequireAuth>{element}</RequireAuth>;
 
   return (
-    <Grid container spacing={2}>
-      <Grid item xs={12}><TopBar advancedFeatures={advancedFeatures} onToggleAdvanced={setAdvancedFeatures} /></Grid>
-      <div className="main-topbar-buffer" />
-      <Grid item sm={3}>
-        {user && <Paper className="main-grid-item"><UserList /></Paper>}
-      </Grid>
-      <Grid item xs={12} sm={user ? 9 : 12}>
-        <Paper className="main-grid-item">
+    <div className="app-shell">
+      <TopBar advancedFeatures={advancedFeatures} onToggleAdvanced={setAdvancedFeatures} />
+      <div className={`app-content${user ? " has-sidebar" : ""}`}>
+        {user && <Paper className="main-grid-item sidebar-panel"><UserList /></Paper>}
+        <Paper className="main-grid-item content-panel">
           {loading ? <Typography sx={{ p: 2 }}>Checking your login…</Typography> : (
             <Routes>
               <Route path="/login" element={user ? <Navigate to={`/users/${user._id}`} replace /> : <LoginRegister />} />
@@ -42,8 +39,8 @@ function PhotoAppShell() {
             </Routes>
           )}
         </Paper>
-      </Grid>
-    </Grid>
+      </div>
+    </div>
   );
 }
 
