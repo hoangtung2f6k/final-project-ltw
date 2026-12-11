@@ -1,0 +1,18 @@
+{
+  "name": "photo-sharing-final-project",
+  "private": true,
+  "workspaces": ["frontend", "backend"],
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB \"npm:dev:backend\" \"npm:dev:frontend\"",
+    "dev:backend": "npm run dev --workspace=photo-sharing-backend",
+    "dev:frontend": "npm start --workspace=photo-sharing-frontend",
+    "build": "npm run build --workspace=photo-sharing-frontend",
+    "load-data": "npm run load-data --workspace=photo-sharing-backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

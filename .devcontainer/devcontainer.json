@@ -1,0 +1,10 @@
+{
+  "name": "Photo Sharing Final Project",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "forwardPorts": [3000, 8081],
+  "portsAttributes": {
+    "3000": { "label": "Photo Sharing app", "onAutoForward": "openBrowser" },
+    "8081": { "label": "Photo Sharing API", "onAutoForward": "notify" }
+  },
+  "postCreateCommand": "npm install"
+}

@@ -1,0 +1,9 @@
+node_modules/
+**/node_modules/
+**/.env
+**/.env.*
+!**/.env.example
+frontend/build/
+backend/images/[0-9a-f]*
+npm-debug.log*
+.DS_Store
