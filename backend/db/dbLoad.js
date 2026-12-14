@@ -21,9 +21,11 @@ async function dbLoad() {
 
   const userModels = models.userListModel();
   const mapFakeId2RealId = {};
+  // Tài khoản mẫu để demo: login_name = "ten.ho" viết thường (vd: ian.malcolm, ellen.ripley,
+  // peregrin.took, rey.kenobi, april.ludgate, john.ousterhout), mật khẩu đều là photo123
   const demoPassword = await bcrypt.hash("photo123", 10);
   for (const user of userModels) {
-    const login_name = `${user.first_name}.${user.last_name}`.toLowerCase().replace(/[^a-z0-9.-]/g, "");
+    const login_name = (user.first_name + "." + user.last_name).toLowerCase();
     const userObj = new User({
       login_name,
       password: demoPassword,

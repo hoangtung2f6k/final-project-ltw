@@ -1,127 +1,160 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Box, Button, Card, CardContent, CardMedia, Divider, TextField, Typography } from "@mui/material";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import fetchModel, { BASE_URL, apiRequest } from "../../lib/fetchModelData";
-import "./styles.css";
+import { Alert, Box, Button, Card, CardContent, CardMedia, TextField, Typography } from "@mui/material";
+import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 
-function formatDateTime(value) {
-  if (!value) return "";
-  const date = new Date(String(value).replace(" ", "T"));
-  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
+import "./styles.css";
+import fetchModel, { postModel } from "../../lib/fetchModelData";
+
+function formatDate(value) {
+  return new Date(value).toLocaleString();
 }
 
-function PhotoCard({ photo }) {
-  const [comments, setComments] = useState(photo.comments || []);
-  const [text, setText] = useState("");
+// Một thẻ ảnh: ảnh + các comment + ô thêm comment (Final Problem 2)
+// onCommentAdded: hàm của cha (UserPhotos), gọi để tải lại ảnh sau khi thêm comment
+function PhotoCard({ photo, onCommentAdded }) {
+  const [newComment, setNewComment] = useState("");
   const [error, setError] = useState("");
-  const [sending, setSending] = useState(false);
 
-  useEffect(() => setComments(photo.comments || []), [photo.comments]);
-
-  async function submitComment(event) {
+  const handleAddComment = async (event) => {
     event.preventDefault();
     setError("");
-    if (!text.trim()) return setError("Write a comment before submitting.");
-    setSending(true);
     try {
-      const addedComment = await apiRequest(`/commentsOfPhoto/${photo._id}`, {
-        method: "POST",
-        body: { comment: text.trim() },
-      });
-      setComments((current) => [...current, addedComment]);
-      setText("");
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
-      setSending(false);
+      await postModel(`/commentsOfPhoto/${photo._id}`, { comment: newComment });
+      setNewComment("");
+      onCommentAdded(); // tải lại -> comment mới hiện ngay
+    } catch (err) {
+      setError(err.message); // vd: Comment cannot be empty
     }
-  }
+  };
 
   return (
-    <Card id={photo._id} variant="outlined">
-      <CardMedia component="img" image={`${BASE_URL}/images/${photo.file_name}`} alt={photo.file_name}
-        sx={{ maxHeight: 450, objectFit: "contain", backgroundColor: "#f5f5f5" }} />
+    <Card id={photo._id} variant="outlined" sx={{ mb: 3 }}>
+      <CardMedia
+        component="img"
+        image={`/images/${photo.file_name}`}
+        alt={photo.file_name}
+        sx={{ maxHeight: 400, objectFit: "contain" }}
+      />
       <CardContent>
-        <Typography variant="caption" color="text.secondary">Posted: {formatDateTime(photo.date_time)}</Typography>
-        <Divider sx={{ my: 1.5 }} />
-        <Typography variant="subtitle1" sx={{ fontWeight: "bold", mb: 1 }}>Comments</Typography>
-        {comments.length ? (
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-            {comments.map((comment) => (
-              <Box key={comment._id} sx={{ p: 1.5, borderRadius: 1, backgroundColor: "#f9f9f9" }}>
-                <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, mb: 0.5 }}>
-                  <Typography component={Link} to={`/users/${comment.user?._id}`} variant="subtitle2"
-                    sx={{ textDecoration: "none", color: "primary.main", fontWeight: "bold" }}>
-                    {comment.user ? `${comment.user.first_name} ${comment.user.last_name}` : "User"}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">{formatDateTime(comment.date_time)}</Typography>
-                </Box>
-                <Typography variant="body2">{comment.comment}</Typography>
-              </Box>
-            ))}
-          </Box>
-        ) : <Typography variant="body2" color="text.secondary">No comments yet.</Typography>}
+        <Typography variant="caption" color="text.secondary">
+          Posted: {formatDate(photo.date_time)}
+        </Typography>
+        <Typography variant="subtitle1" sx={{ mt: 1 }}>
+          Comments
+        </Typography>
+        {photo.comments.length === 0 && <Typography variant="body2">No comments yet.</Typography>}
+        {photo.comments.map((comment) => (
+          <div key={comment._id} style={{ marginTop: 8 }}>
+            <Typography variant="body2">
+              <Link to={`/users/${comment.user._id}`}>
+                {comment.user.first_name} {comment.user.last_name}
+              </Link>{" "}
+              · {formatDate(comment.date_time)}
+            </Typography>
+            <Typography variant="body1">{comment.comment}</Typography>
+          </div>
+        ))}
 
-        <Box component="form" onSubmit={submitComment} sx={{ mt: 2, display: "flex", alignItems: "flex-start", gap: 1 }}>
-          <TextField label="Add a comment" value={text} onChange={(event) => setText(event.target.value)}
-            size="small" fullWidth multiline maxRows={3} />
-          <Button type="submit" variant="contained" disabled={sending}>{sending ? "Sending…" : "Comment"}</Button>
-        </Box>
+        {/* Ô thêm comment cho ĐÚNG ảnh này */}
+        <form onSubmit={handleAddComment} style={{ display: "flex", gap: 8, marginTop: 16 }}>
+          <TextField
+            label="Add a comment"
+            size="small"
+            fullWidth
+            value={newComment}
+            onChange={(event) => setNewComment(event.target.value)}
+          />
+          <Button type="submit" variant="contained">
+            Send
+          </Button>
+        </form>
         {error && <Alert severity="error" sx={{ mt: 1 }}>{error}</Alert>}
       </CardContent>
     </Card>
   );
 }
 
-function UserPhotos({ advancedFeatures }) {
+function UserPhotos({ advanced }) {
   const { userId, photoId } = useParams();
-  const location = useLocation();
+  const { hash } = useLocation(); // "#<photoId>" khi đi từ trang comment sang
   const navigate = useNavigate();
-  const [photos, setPhotos] = useState([]);
-  const [user, setUser] = useState(null);
-  const [loadError, setLoadError] = useState("");
+  const [photos, setPhotos] = useState(null); // null = đang tải
+  // Mỗi lần reload tăng lên 1 -> useEffect bên dưới chạy lại -> tải lại ảnh
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
-    setPhotos([]);
-    setLoadError("");
-    fetchModel(`/photosOfUser/${userId}`).then(setPhotos).catch((error) => setLoadError(error.message));
-    fetchModel(`/user/${userId}`).then(setUser).catch(() => setUser(null));
-  }, [userId]);
+    fetchModel(`/photosOfUser/${userId}`)
+      .then(setPhotos)
+      .catch(() => setPhotos([]));
+  }, [userId, reload]);
 
+  // Sau khi ảnh đã vẽ xong thì cuộn tới ảnh được chỉ định
   useEffect(() => {
-    if (!location.hash || !photos.length) return;
-    document.getElementById(location.hash.slice(1))?.scrollIntoView();
-  }, [location.hash, photos]);
+    if (hash && photos && photos.length > 0) {
+      const element = document.getElementById(hash.slice(1));
+      if (element) element.scrollIntoView();
+    }
+  }, [hash, photos]);
 
-  useEffect(() => {
-    if (advancedFeatures && !photoId && photos.length) navigate(`/photos/${userId}/${photos[0]._id}`, { replace: true });
-  }, [advancedFeatures, photoId, photos, userId, navigate]);
+  if (photos === null) {
+    return <Typography>Loading...</Typography>;
+  }
+  if (photos.length === 0) {
+    return <Typography>No photos found.</Typography>;
+  }
 
-  useEffect(() => {
-    if (!advancedFeatures && photoId) navigate(`/photos/${userId}`, { replace: true });
-  }, [advancedFeatures, photoId, userId, navigate]);
+  const reloadPhotos = () => setReload(reload + 1);
 
-  if (loadError) return <Alert severity="error" sx={{ m: 2 }}>{loadError}</Alert>;
-  if (!photos.length) return <Box sx={{ p: 2 }}><Typography variant="h6" color="text.secondary">No photos found.</Typography></Box>;
-
-  const title = user && <Typography variant="h5">Photos of {user.first_name} {user.last_name}</Typography>;
-  if (advancedFeatures) {
-    const index = photos.findIndex((photo) => String(photo._id) === photoId);
-    if (index < 0) return <Alert severity="error" sx={{ m: 2 }}>Photo not found.</Alert>;
+  // Kiểu xem thường: tất cả ảnh
+  // Có photoId trên URL hoặc bật Advanced: kiểu xem từng ảnh (extra credit Lab 1)
+  const stepper = advanced || Boolean(photoId);
+  if (!stepper) {
     return (
-      <Box sx={{ display: "flex", flexDirection: "column", gap: 2, p: 1 }}>
-        {title}
-        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <Button variant="contained" disabled={index === 0} onClick={() => navigate(`/photos/${userId}/${photos[index - 1]._id}`)}>Previous</Button>
-          <Typography>Photo {index + 1} of {photos.length}</Typography>
-          <Button variant="contained" disabled={index === photos.length - 1} onClick={() => navigate(`/photos/${userId}/${photos[index + 1]._id}`)}>Next</Button>
-        </Box>
-        <PhotoCard key={photos[index]._id} photo={photos[index]} />
-      </Box>
+      <div>
+        {photos.map((photo) => (
+          <PhotoCard key={photo._id} photo={photo} onCommentAdded={reloadPhotos} />
+        ))}
+      </div>
     );
   }
 
-  return <Box sx={{ display: "flex", flexDirection: "column", gap: 3, p: 1 }}>{title}{photos.map((photo) => <PhotoCard key={photo._id} photo={photo} />)}</Box>;
+  // Bật Advanced mà URL chưa có photoId: chuyển sang ảnh có trong #hash, hoặc ảnh đầu tiên
+  if (!photoId) {
+    const firstId = hash ? hash.slice(1) : photos[0]._id;
+    return <Navigate replace to={`/photos/${userId}/${firstId}`} />;
+  }
+
+  const index = photos.findIndex((photo) => photo._id === photoId);
+  if (index === -1) {
+    return <Typography>Photo not found.</Typography>;
+  }
+  const prev = photos[index - 1];
+  const next = photos[index + 1];
+
+  return (
+    <div>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
+        <Button
+          variant="outlined"
+          disabled={!prev}
+          onClick={() => navigate(`/photos/${userId}/${prev._id}`)}
+        >
+          Previous
+        </Button>
+        <Typography>
+          {index + 1} / {photos.length}
+        </Typography>
+        <Button
+          variant="outlined"
+          disabled={!next}
+          onClick={() => navigate(`/photos/${userId}/${next._id}`)}
+        >
+          Next
+        </Button>
+      </Box>
+      <PhotoCard photo={photos[index]} onCommentAdded={reloadPhotos} />
+    </div>
+  );
 }
 
 export default UserPhotos;

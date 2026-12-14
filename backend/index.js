@@ -1,50 +1,32 @@
 const express = require("express");
+const app = express();
 const cors = require("cors");
-const path = require("path");
-require("dotenv").config();
+require("dotenv").config(); // đọc file .env vào process.env (DB_URL, JWT_SECRET)
 
 const dbConnect = require("./db/dbConnect");
+const AdminRouter = require("./routes/AdminRouter");
 const UserRouter = require("./routes/UserRouter");
 const PhotoRouter = require("./routes/PhotoRouter");
-const AdminRouter = require("./routes/AdminRouter");
 const CommentRouter = require("./routes/CommentRouter");
-const { authenticateToken } = require("./middleware/auth");
 
-const app = express();
-app.set("trust proxy", 1);
-app.use(cors({ origin: true }));
-app.use(express.json());
-app.use("/images", express.static(path.join(__dirname, "images")));
+dbConnect();
 
-// Login and logout are public endpoints. User registration is public too.
-app.use("/admin", AdminRouter);
-app.use("/user", UserRouter);
+app.use(cors());
+app.use(express.json()); // đọc body JSON -> request.body
+app.use("/images", express.static("images")); // cho trình duyệt lấy file ảnh
 
-// All photo and comment data endpoints require a valid Bearer token.
-app.use("/photosOfUser", authenticateToken, PhotoRouter);
-app.use("/commentsOfUser", authenticateToken, PhotoRouter);
-app.use("/commentsOfPhoto", authenticateToken, CommentRouter);
-app.use("/photos", authenticateToken, PhotoRouter);
+// Đường dẫn đầy đủ = tiền tố ở đây + đường dẫn trong router.
+app.use("/admin", AdminRouter); // POST /admin/login, POST /admin/logout
+app.use("/user", UserRouter); // POST /user, GET /user/list, GET /user/:id
+// Hai router này có nhiều tiền tố khác nhau nên gắn ở "/" và ghi đường dẫn đầy đủ bên trong
+app.use("/", PhotoRouter); // GET /photosOfUser/:id, POST /photos/new
+app.use("/", CommentRouter); // GET /commentsOfUser/:id, POST /commentsOfPhoto/:photo_id
 
-app.get("/", (_request, response) => {
-  response.json({ message: "Photo Sharing API is running." });
-});
-
-app.use((error, _request, response, _next) => {
-  console.error(error);
-  response.status(error.status || 500).json({ message: error.message || "Server error." });
+app.get("/", (request, response) => {
+  response.send({ message: "Hello from photo-sharing app API!" });
 });
 
 const PORT = process.env.PORT || 8081;
-if (!process.env.JWT_SECRET) {
-  console.error("Missing JWT_SECRET. Set it in backend/.env or Codespaces Secrets.");
-  process.exit(1);
-}
-dbConnect()
-  .then(() => app.listen(PORT, "0.0.0.0", () => console.log(`API listening on ${PORT}`)))
-  .catch((error) => {
-    console.error("Could not connect to MongoDB:", error.message);
-    process.exit(1);
-  });
-
-module.exports = app;
+app.listen(PORT, () => {
+  console.log(`server listening on port ${PORT}`);
+});

@@ -2,84 +2,74 @@ const express = require("express");
 const mongoose = require("mongoose");
 const multer = require("multer");
 const path = require("path");
-const crypto = require("crypto");
-const fs = require("fs/promises");
-const Photo = require("../db/photoModel");
 const User = require("../db/userModel");
-
+const Photo = require("../db/photoModel");
+const verifyToken = require("../middleware/auth");
 const router = express.Router();
-const imageDirectory = path.join(__dirname, "..", "images");
-const upload = multer({
-  dest: imageDirectory,
-  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+
+// multer = thư viện đọc file được gửi lên (form kiểu multipart/form-data).
+// diskStorage: lưu file vào thư mục "images" với tên mới không trùng: <thời gian>.<đuôi file>
+const storage = multer.diskStorage({
+  destination: "images",
+  filename: (request, file, callback) => {
+    callback(null, Date.now() + path.extname(file.originalname)); // vd: 1765790000000.jpg
+  },
 });
+const upload = multer({ storage: storage });
 
-// POST /photos/new. Accept the assignment's uploadedphoto field and any one-file client.
-router.post("/new", upload.any(), async (request, response) => {
-  const file = request.files && request.files[0];
-  if (!file) return response.status(400).json({ message: "Choose an image file to upload." });
-  if (!file.mimetype.startsWith("image/")) {
-    await fs.unlink(file.path).catch(() => {});
-    return response.status(400).json({ message: "The uploaded file must be an image." });
+// GET /photosOfUser/:id : ảnh của user, mỗi comment kèm thông tin người viết
+router.get("/photosOfUser/:id", verifyToken, async (request, response) => {
+  const { id } = request.params;
+  if (!mongoose.isValidObjectId(id)) {
+    return response.status(400).send(`Invalid user id: ${id}`);
   }
-
-  const extension = path.extname(file.originalname).toLowerCase().replace(/[^.a-z0-9]/g, "");
-  const file_name = `${crypto.randomUUID()}${extension || ".img"}`;
-  const destination = path.join(imageDirectory, file_name);
   try {
-    await fs.rename(file.path, destination);
-    const photo = await Photo.create({ file_name, date_time: new Date(), user_id: request.currentUser._id, comments: [] });
-    return response.status(201).json(photo);
-  } catch (error) {
-    await fs.unlink(destination).catch(() => {});
-    return response.status(500).json({ message: error.message });
-  }
-});
+    const photos = await Photo.find({ user_id: id });
 
-router.get("/:id", async (request, response) => {
-  const id = request.params.id;
-  if (!mongoose.isValidObjectId(id)) return response.status(400).json({ message: `Invalid id: ${id}` });
-  try {
-    if (request.baseUrl === "/commentsOfUser") return await sendCommentsOfUser(id, response);
-
-    const photos = await Photo.find({ user_id: id }).sort({ date_time: -1 }).lean();
-    const result = await Promise.all(photos.map(async (photo) => {
-      const comments = await Promise.all((photo.comments || []).map(async (comment) => {
-        const user = await User.findById(comment.user_id).select("_id first_name last_name").lean();
-        return { _id: comment._id, comment: comment.comment, date_time: comment.date_time, user };
-      }));
-      return {
+    // Tạo object MỚI cho từng ảnh (document Mongoose không cho thêm field lạ như "user")
+    const result = [];
+    for (const photo of photos) {
+      const comments = [];
+      for (const comment of photo.comments) {
+        const user = await User.findById(comment.user_id).select("_id first_name last_name");
+        comments.push({
+          _id: comment._id,
+          comment: comment.comment,
+          date_time: comment.date_time,
+          user: user,
+        });
+      }
+      result.push({
         _id: photo._id,
         user_id: photo.user_id,
         file_name: photo.file_name,
         date_time: photo.date_time,
-        comments,
-      };
-    }));
-    return response.json(result);
+        comments: comments,
+      });
+    }
+    response.status(200).json(result);
   } catch (error) {
-    return response.status(500).json({ message: error.message });
+    response.status(500).send(error.message);
   }
 });
 
-async function sendCommentsOfUser(id, response) {
-  const photos = await Photo.find({}).select("_id user_id file_name comments").lean();
-  const result = [];
-  for (const photo of photos) {
-    for (const comment of photo.comments || []) {
-      if (String(comment.user_id) === id) {
-        result.push({
-          _id: comment._id,
-          comment: comment.comment,
-          date_time: comment.date_time,
-          photo_id: photo._id,
-          file_name: photo.file_name,
-          photo_owner_id: photo.user_id,
-        });
-      }
-    }
+// POST /photos/new : upload ảnh. Thứ tự: kiểm tra đăng nhập -> multer lưu file -> hàm của mình
+// upload.single("uploadedphoto"): lấy 1 file ở trường tên "uploadedphoto", đặt vào request.file
+router.post("/photos/new", verifyToken, upload.single("uploadedphoto"), async (request, response) => {
+  if (!request.file) {
+    return response.status(400).send("No file uploaded");
   }
-  return response.json(result);
-}
+  try {
+    const photo = await Photo.create({
+      file_name: request.file.filename, // tên mới mà diskStorage đã đặt
+      date_time: new Date(),
+      user_id: request.userId, // do verifyToken gắn vào
+      comments: [],
+    });
+    response.status(200).json(photo);
+  } catch (error) {
+    response.status(500).send(error.message);
+  }
+});
 
 module.exports = router;

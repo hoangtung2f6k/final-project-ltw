@@ -1,57 +1,47 @@
 import React, { useEffect, useState } from "react";
-import { Box, Card, CardContent, Typography } from "@mui/material";
+import { Card, CardActionArea, CardContent, Typography } from "@mui/material";
 import { Link, useParams } from "react-router-dom";
-import fetchModel, { BASE_URL } from "../../lib/fetchModelData";
 
-function UserComments({ advancedFeatures }) {
+import fetchModel from "../../lib/fetchModelData";
+
+function UserComments() {
   const { userId } = useParams();
-  const [comments, setComments] = useState([]);
+  const [comments, setComments] = useState(null); // null = đang tải
 
   useEffect(() => {
+    setComments(null);
     fetchModel(`/commentsOfUser/${userId}`)
-      .then((data) => setComments(data))
+      .then(setComments)
       .catch(() => setComments([]));
   }, [userId]);
 
+  if (comments === null) {
+    return <Typography>Loading...</Typography>;
+  }
   if (comments.length === 0) {
-    return (
-      <Box sx={{ p: 2 }}>
-        <Typography variant="h6" color="text.secondary">
-          No comments found.
-        </Typography>
-      </Box>
-    );
+    return <Typography>No comments found.</Typography>;
   }
 
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 2, p: 1 }}>
+    <div>
       {comments.map((item) => (
-        <Card
-          key={item._id}
-          variant="outlined"
-          component={Link}
-          to={
-            advancedFeatures
-              ? `/photos/${item.photo_owner_id}/${item.photo_id}`
-              : `/photos/${item.photo_owner_id}#${item.photo_id}`
-          }
-          sx={{ textDecoration: "none" }}
-        >
-          <CardContent sx={{ display: "flex", gap: 2, alignItems: "center" }}>
-            <img
-              src={`${BASE_URL}/images/${item.file_name}`}
-              alt={item.file_name}
-              width={80}
-              height={80}
-              style={{ objectFit: "cover" }}
-            />
-            <Typography variant="body1" color="text.primary">
-              {item.comment}
-            </Typography>
-          </CardContent>
+        <Card key={item._id} variant="outlined" sx={{ mb: 2 }}>
+          {/* Bấm vào: sang trang ảnh của chủ ảnh, cuộn tới đúng ảnh nhờ #photoId */}
+          <CardActionArea component={Link} to={`/photos/${item.photo_owner_id}#${item.photo_id}`}>
+            <CardContent sx={{ display: "flex", gap: 2, alignItems: "center" }}>
+              <img
+                src={`/images/${item.file_name}`}
+                alt={item.file_name}
+                width={80}
+                height={80}
+                style={{ objectFit: "cover" }}
+              />
+              <Typography>{item.comment}</Typography>
+            </CardContent>
+          </CardActionArea>
         </Card>
       ))}
-    </Box>
+    </div>
   );
 }
 
