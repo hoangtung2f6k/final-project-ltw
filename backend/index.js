@@ -1,7 +1,7 @@
 const express = require("express");
 const app = express();
 const cors = require("cors");
-require("dotenv").config(); // đọc file .env vào process.env (DB_URL, JWT_SECRET)
+require("dotenv").config();
 
 const dbConnect = require("./db/dbConnect");
 const AdminRouter = require("./routes/AdminRouter");
@@ -12,15 +12,13 @@ const CommentRouter = require("./routes/CommentRouter");
 dbConnect();
 
 app.use(cors());
-app.use(express.json()); // đọc body JSON -> request.body
-app.use("/images", express.static("images")); // cho trình duyệt lấy file ảnh
+app.use(express.json());
+app.use("/images", express.static("images"));
 
-// Đường dẫn đầy đủ = tiền tố ở đây + đường dẫn trong router.
-app.use("/admin", AdminRouter); // POST /admin/login, POST /admin/logout
-app.use("/user", UserRouter); // POST /user, GET /user/list, GET /user/:id
-// Hai router này có nhiều tiền tố khác nhau nên gắn ở "/" và ghi đường dẫn đầy đủ bên trong
-app.use("/", PhotoRouter); // GET /photosOfUser/:id, POST /photos/new
-app.use("/", CommentRouter); // GET /commentsOfUser/:id, POST /commentsOfPhoto/:photo_id
+app.use("/admin", AdminRouter);
+app.use("/user", UserRouter);
+app.use("/", PhotoRouter);
+app.use("/", CommentRouter);
 
 app.get("/", (request, response) => {
   response.send({ message: "Hello from photo-sharing app API!" });

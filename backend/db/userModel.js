@@ -6,8 +6,8 @@ const userSchema = new mongoose.Schema({
   location: { type: String },
   description: { type: String },
   occupation: { type: String },
-  login_name: { type: String }, // Final Problem 1: tên dùng để đăng nhập
-  password: { type: String }, // Final Problem 4: lưu bản đã băm bằng bcrypt, không lưu mật khẩu thật
+  login_name: { type: String },
+  password: { type: String },
 });
 
 module.exports = mongoose.model.Users || mongoose.model("Users", userSchema);

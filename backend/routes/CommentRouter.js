@@ -4,14 +4,12 @@ const Photo = require("../db/photoModel");
 const verifyToken = require("../middleware/auth");
 const router = express.Router();
 
-// GET /commentsOfUser/:id : mọi comment do user này viết
 router.get("/commentsOfUser/:id", verifyToken, async (request, response) => {
   const { id } = request.params;
   if (!mongoose.isValidObjectId(id)) {
     return response.status(400).send(`Invalid user id: ${id}`);
   }
   try {
-    // chỉ lấy các ảnh có ít nhất một comment của user
     const photos = await Photo.find({ "comments.user_id": id });
 
     const result = [];
@@ -35,7 +33,6 @@ router.get("/commentsOfUser/:id", verifyToken, async (request, response) => {
   }
 });
 
-// POST /commentsOfPhoto/:photo_id   body: { comment: "nội dung" }
 router.post("/commentsOfPhoto/:photo_id", verifyToken, async (request, response) => {
   const { photo_id } = request.params;
   const { comment } = request.body;
@@ -52,7 +49,6 @@ router.post("/commentsOfPhoto/:photo_id", verifyToken, async (request, response)
       return response.status(400).send(`No photo with id: ${photo_id}`);
     }
 
-    // Comment mới phải có: nội dung, thời gian tạo, id người đang đăng nhập (đề yêu cầu)
     photo.comments.push({
       comment: comment,
       date_time: new Date(),

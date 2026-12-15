@@ -9,8 +9,6 @@ function formatDate(value) {
   return new Date(value).toLocaleString();
 }
 
-// Một thẻ ảnh: ảnh + các comment + ô thêm comment (Final Problem 2)
-// onCommentAdded: hàm của cha (UserPhotos), gọi để tải lại ảnh sau khi thêm comment
 function PhotoCard({ photo, onCommentAdded }) {
   const [newComment, setNewComment] = useState("");
   const [error, setError] = useState("");
@@ -21,9 +19,9 @@ function PhotoCard({ photo, onCommentAdded }) {
     try {
       await postModel(`/commentsOfPhoto/${photo._id}`, { comment: newComment });
       setNewComment("");
-      onCommentAdded(); // tải lại -> comment mới hiện ngay
+      onCommentAdded();
     } catch (err) {
-      setError(err.message); // vd: Comment cannot be empty
+      setError(err.message);
     }
   };
 
@@ -55,7 +53,6 @@ function PhotoCard({ photo, onCommentAdded }) {
           </div>
         ))}
 
-        {/* Ô thêm comment cho ĐÚNG ảnh này */}
         <form onSubmit={handleAddComment} style={{ display: "flex", gap: 8, marginTop: 16 }}>
           <TextField
             label="Add a comment"
@@ -76,10 +73,9 @@ function PhotoCard({ photo, onCommentAdded }) {
 
 function UserPhotos({ advanced }) {
   const { userId, photoId } = useParams();
-  const { hash } = useLocation(); // "#<photoId>" khi đi từ trang comment sang
+  const { hash } = useLocation();
   const navigate = useNavigate();
-  const [photos, setPhotos] = useState(null); // null = đang tải
-  // Mỗi lần reload tăng lên 1 -> useEffect bên dưới chạy lại -> tải lại ảnh
+  const [photos, setPhotos] = useState(null);
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -88,7 +84,6 @@ function UserPhotos({ advanced }) {
       .catch(() => setPhotos([]));
   }, [userId, reload]);
 
-  // Sau khi ảnh đã vẽ xong thì cuộn tới ảnh được chỉ định
   useEffect(() => {
     if (hash && photos && photos.length > 0) {
       const element = document.getElementById(hash.slice(1));
@@ -105,8 +100,6 @@ function UserPhotos({ advanced }) {
 
   const reloadPhotos = () => setReload(reload + 1);
 
-  // Kiểu xem thường: tất cả ảnh
-  // Có photoId trên URL hoặc bật Advanced: kiểu xem từng ảnh (extra credit Lab 1)
   const stepper = advanced || Boolean(photoId);
   if (!stepper) {
     return (
@@ -118,7 +111,6 @@ function UserPhotos({ advanced }) {
     );
   }
 
-  // Bật Advanced mà URL chưa có photoId: chuyển sang ảnh có trong #hash, hoặc ảnh đầu tiên
   if (!photoId) {
     const firstId = hash ? hash.slice(1) : photos[0]._id;
     return <Navigate replace to={`/photos/${userId}/${firstId}`} />;

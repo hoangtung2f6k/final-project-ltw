@@ -7,7 +7,7 @@ import { postModel } from "../../lib/fetchModelData";
 const emptyRegister = {
   login_name: "",
   password: "",
-  password2: "", // ô nhập lại mật khẩu
+  password2: "",
   first_name: "",
   last_name: "",
   location: "",
@@ -18,31 +18,28 @@ const emptyRegister = {
 function LoginRegister({ setUser }) {
   const navigate = useNavigate();
 
-  // ---- Form đăng nhập (Final Problem 1 + mật khẩu ở Problem 4) ----
   const [login, setLogin] = useState({ login_name: "", password: "" });
   const [loginError, setLoginError] = useState("");
 
-  // Mẫu handleChange trong slide React: mỗi ô input có "name" trùng tên field trong state
   const handleLoginChange = (event) => {
     const { name, value } = event.target;
     setLogin((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleLogin = async (event) => {
-    event.preventDefault(); // không cho form tải lại trang
+    event.preventDefault();
     setLoginError("");
     try {
       const data = await postModel("/admin/login", login);
-      localStorage.setItem("token", data.token); // để fetchModel gửi kèm token
-      localStorage.setItem("user", JSON.stringify(data)); // để F5 vẫn nhớ đã đăng nhập
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("user", JSON.stringify(data));
       setUser(data);
-      navigate(`/users/${data._id}`); // đăng nhập xong: mở trang chi tiết của mình
+      navigate(`/users/${data._id}`);
     } catch (error) {
-      setLoginError(error.message); // vd: Wrong password
+      setLoginError(error.message);
     }
   };
 
-  // ---- Form đăng ký (Final Problem 4) ----
   const [register, setRegister] = useState(emptyRegister);
   const [registerError, setRegisterError] = useState("");
   const [registerSuccess, setRegisterSuccess] = useState("");
@@ -61,11 +58,11 @@ function LoginRegister({ setUser }) {
       return;
     }
     try {
-      await postModel("/user", register); // server tự bỏ qua password2
+      await postModel("/user", register);
       setRegisterSuccess("Account created! You can log in now.");
-      setRegister(emptyRegister); // xoá trắng các ô (đề yêu cầu)
+      setRegister(emptyRegister);
     } catch (error) {
-      setRegisterError(error.message); // vd: Login name "abc" already exists
+      setRegisterError(error.message);
     }
   };
 

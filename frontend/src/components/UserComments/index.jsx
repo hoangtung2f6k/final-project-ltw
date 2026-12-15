@@ -6,7 +6,7 @@ import fetchModel from "../../lib/fetchModelData";
 
 function UserComments() {
   const { userId } = useParams();
-  const [comments, setComments] = useState(null); // null = đang tải
+  const [comments, setComments] = useState(null);
 
   useEffect(() => {
     setComments(null);
@@ -26,7 +26,6 @@ function UserComments() {
     <div>
       {comments.map((item) => (
         <Card key={item._id} variant="outlined" sx={{ mb: 2 }}>
-          {/* Bấm vào: sang trang ảnh của chủ ảnh, cuộn tới đúng ảnh nhờ #photoId */}
           <CardActionArea component={Link} to={`/photos/${item.photo_owner_id}#${item.photo_id}`}>
             <CardContent sx={{ display: "flex", gap: 2, alignItems: "center" }}>
               <img

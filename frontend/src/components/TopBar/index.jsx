@@ -5,13 +5,11 @@ import { Link, useMatch, useNavigate } from "react-router-dom";
 import "./styles.css";
 import fetchModel, { postModel } from "../../lib/fetchModelData";
 
-// Props từ App: user (người đang đăng nhập), setUser (để logout), advanced + onToggleAdvanced (checkbox)
 function TopBar({ user, setUser, advanced, onToggleAdvanced }) {
   const navigate = useNavigate();
 
-  // ---- Phần chữ ngữ cảnh bên phải (giống Lab 2) ----
   const detailMatch = useMatch("/users/:userId");
-  const photosMatch = useMatch("/photos/:userId/*"); // khớp cả /photos/:userId/:photoId
+  const photosMatch = useMatch("/photos/:userId/*");
   const commentsMatch = useMatch("/comments/:userId");
   const [viewedUser, setViewedUser] = useState(null);
 
@@ -21,7 +19,7 @@ function TopBar({ user, setUser, advanced, onToggleAdvanced }) {
   const loggedIn = Boolean(user);
   useEffect(() => {
     setViewedUser(null);
-    if (!userId || !loggedIn) return; // chưa đăng nhập thì gọi cũng bị 401, nên bỏ qua
+    if (!userId || !loggedIn) return;
     fetchModel(`/user/${userId}`)
       .then(setViewedUser)
       .catch(() => setViewedUser(null));
@@ -35,26 +33,21 @@ function TopBar({ user, setUser, advanced, onToggleAdvanced }) {
     else context = name;
   }
 
-  // ---- Checkbox Advanced Features (extra credit Lab 1) ----
   function handleToggle(event) {
     const checked = event.target.checked;
     onToggleAdvanced(checked);
-    // Tắt tính năng khi đang xem từng ảnh thì quay về trang danh sách ảnh
     if (!checked && photosMatch) {
       navigate(`/photos/${photosMatch.params.userId}`);
     }
   }
 
-  // ---- Logout (Final Problem 1) ----
   async function handleLogout() {
     try {
       await postModel("/admin/logout", {});
-    } catch (error) {
-      // server báo lỗi cũng không sao: phía dưới vẫn xoá token
-    }
+    } catch (error) {}
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    setUser(null); // App thấy user = null -> chỉ còn trang /login
+    setUser(null);
     navigate("/login");
   }
 

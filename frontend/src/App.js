@@ -13,10 +13,7 @@ import LoginRegister from "./components/LoginRegister";
 import UploadPhoto from "./components/UploadPhoto";
 
 const App = () => {
-  // user = người đang đăng nhập, null = chưa đăng nhập.
-  // Lấy lại từ localStorage để bấm F5 (tải lại trang) không bị đăng xuất.
   const [user, setUser] = useState(JSON.parse(localStorage.getItem("user")));
-  // Checkbox "Enable Advanced Features" (extra credit Lab 1)
   const [advanced, setAdvanced] = useState(false);
 
   return (
@@ -31,7 +28,6 @@ const App = () => {
           />
         </Grid>
 
-        {/* Chưa đăng nhập thì không hiện danh sách user bên trái */}
         {user && (
           <Grid item xs={12} sm={3}>
             <Paper className="main-grid-item">
@@ -43,7 +39,6 @@ const App = () => {
         <Grid item xs={12} sm={user ? 9 : 12}>
           <Paper className="main-grid-item">
             {user ? (
-              // ĐÃ đăng nhập: các trang bình thường
               <Routes>
                 <Route path="/users/:userId" element={<UserDetail />} />
                 <Route path="/photos/:userId" element={<UserPhotos advanced={advanced} />} />
@@ -53,11 +48,9 @@ const App = () => {
                 />
                 <Route path="/comments/:userId" element={<UserComments />} />
                 <Route path="/upload" element={<UploadPhoto user={user} />} />
-                {/* Đường dẫn khác (kể cả /login): về trang chi tiết của chính mình */}
                 <Route path="*" element={<Navigate to={`/users/${user._id}`} replace />} />
               </Routes>
             ) : (
-              // CHƯA đăng nhập: mọi đường dẫn đều chuyển về /login
               <Routes>
                 <Route path="/login" element={<LoginRegister setUser={setUser} />} />
                 <Route path="*" element={<Navigate to="/login" replace />} />

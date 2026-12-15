@@ -10,7 +10,6 @@ function UserList() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
-  // pathname trong danh sách phụ thuộc: tải lại khi đổi trang -> số ảnh/comment luôn mới
   useEffect(() => {
     fetchModel("/user/list")
       .then(setUsers)
@@ -37,7 +36,7 @@ function UserList() {
               label={user.comment_count}
               sx={{ bgcolor: "red", color: "white" }}
               onClick={(event) => {
-                event.preventDefault(); // không cho thẻ Link bên ngoài chuyển sang /users/:id
+                event.preventDefault();
                 navigate(`/comments/${user._id}`);
               }}
             />
