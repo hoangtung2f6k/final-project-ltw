@@ -4,35 +4,6 @@ const Photo = require("../db/photoModel");
 const verifyToken = require("../middleware/auth");
 const router = express.Router();
 
-router.get("/commentsOfUser/:id", verifyToken, async (request, response) => {
-  const { id } = request.params;
-  if (!mongoose.isValidObjectId(id)) {
-    return response.status(400).send(`Invalid user id: ${id}`);
-  }
-  try {
-    const photos = await Photo.find({ "comments.user_id": id });
-
-    const result = [];
-    for (const photo of photos) {
-      for (const comment of photo.comments) {
-        if (String(comment.user_id) === id) {
-          result.push({
-            _id: comment._id,
-            comment: comment.comment,
-            date_time: comment.date_time,
-            photo_id: photo._id,
-            photo_owner_id: photo.user_id,
-            file_name: photo.file_name,
-          });
-        }
-      }
-    }
-    response.status(200).json(result);
-  } catch (error) {
-    response.status(500).send(error.message);
-  }
-});
-
 router.post("/commentsOfPhoto/:photo_id", verifyToken, async (request, response) => {
   const { photo_id } = request.params;
   const { comment } = request.body;

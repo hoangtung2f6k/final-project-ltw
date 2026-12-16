@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Alert, Box, Button, Card, CardContent, CardMedia, TextField, Typography } from "@mui/material";
-import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Alert, Button, Card, CardContent, CardMedia, TextField, Typography } from "@mui/material";
+import { Link, useParams } from "react-router-dom";
 
 import "./styles.css";
 import fetchModel, { postModel } from "../../lib/fetchModelData";
@@ -26,7 +26,7 @@ function PhotoCard({ photo, onCommentAdded }) {
   };
 
   return (
-    <Card id={photo._id} variant="outlined" sx={{ mb: 3 }}>
+    <Card variant="outlined" sx={{ mb: 3 }}>
       <CardMedia
         component="img"
         image={`/images/${photo.file_name}`}
@@ -71,10 +71,8 @@ function PhotoCard({ photo, onCommentAdded }) {
   );
 }
 
-function UserPhotos({ advanced }) {
-  const { userId, photoId } = useParams();
-  const { hash } = useLocation();
-  const navigate = useNavigate();
+function UserPhotos() {
+  const { userId } = useParams();
   const [photos, setPhotos] = useState(null);
   const [reload, setReload] = useState(0);
 
@@ -83,13 +81,6 @@ function UserPhotos({ advanced }) {
       .then(setPhotos)
       .catch(() => setPhotos([]));
   }, [userId, reload]);
-
-  useEffect(() => {
-    if (hash && photos && photos.length > 0) {
-      const element = document.getElementById(hash.slice(1));
-      if (element) element.scrollIntoView();
-    }
-  }, [hash, photos]);
 
   if (photos === null) {
     return <Typography>Loading...</Typography>;
@@ -100,51 +91,11 @@ function UserPhotos({ advanced }) {
 
   const reloadPhotos = () => setReload(reload + 1);
 
-  const stepper = advanced || Boolean(photoId);
-  if (!stepper) {
-    return (
-      <div>
-        {photos.map((photo) => (
-          <PhotoCard key={photo._id} photo={photo} onCommentAdded={reloadPhotos} />
-        ))}
-      </div>
-    );
-  }
-
-  if (!photoId) {
-    const firstId = hash ? hash.slice(1) : photos[0]._id;
-    return <Navigate replace to={`/photos/${userId}/${firstId}`} />;
-  }
-
-  const index = photos.findIndex((photo) => photo._id === photoId);
-  if (index === -1) {
-    return <Typography>Photo not found.</Typography>;
-  }
-  const prev = photos[index - 1];
-  const next = photos[index + 1];
-
   return (
     <div>
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
-        <Button
-          variant="outlined"
-          disabled={!prev}
-          onClick={() => navigate(`/photos/${userId}/${prev._id}`)}
-        >
-          Previous
-        </Button>
-        <Typography>
-          {index + 1} / {photos.length}
-        </Typography>
-        <Button
-          variant="outlined"
-          disabled={!next}
-          onClick={() => navigate(`/photos/${userId}/${next._id}`)}
-        >
-          Next
-        </Button>
-      </Box>
-      <PhotoCard photo={photos[index]} onCommentAdded={reloadPhotos} />
+      {photos.map((photo) => (
+        <PhotoCard key={photo._id} photo={photo} onCommentAdded={reloadPhotos} />
+      ))}
     </div>
   );
 }

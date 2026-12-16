@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Chip, Divider, List, ListItemButton, ListItemText } from "@mui/material";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Divider, List, ListItemButton, ListItemText } from "@mui/material";
+import { Link, useLocation } from "react-router-dom";
 
 import "./styles.css";
 import fetchModel from "../../lib/fetchModelData";
@@ -8,13 +8,12 @@ import fetchModel from "../../lib/fetchModelData";
 function UserList() {
   const [users, setUsers] = useState([]);
   const { pathname } = useLocation();
-  const navigate = useNavigate();
 
   useEffect(() => {
     fetchModel("/user/list")
       .then(setUsers)
       .catch(() => setUsers([]));
-  }, [pathname]);
+  }, []);
 
   return (
     <List component="nav">
@@ -26,20 +25,6 @@ function UserList() {
             selected={pathname.includes(user._id)}
           >
             <ListItemText primary={`${user.first_name} ${user.last_name}`} />
-            <Chip
-              size="small"
-              label={user.photo_count}
-              sx={{ bgcolor: "green", color: "white", mr: 1 }}
-            />
-            <Chip
-              size="small"
-              label={user.comment_count}
-              sx={{ bgcolor: "red", color: "white" }}
-              onClick={(event) => {
-                event.preventDefault();
-                navigate(`/comments/${user._id}`);
-              }}
-            />
           </ListItemButton>
           <Divider />
         </React.Fragment>

@@ -1,19 +1,18 @@
 import React, { useEffect, useState } from "react";
-import { AppBar, Button, Checkbox, FormControlLabel, Toolbar, Typography } from "@mui/material";
+import { AppBar, Button, Toolbar, Typography } from "@mui/material";
 import { Link, useMatch, useNavigate } from "react-router-dom";
 
 import "./styles.css";
 import fetchModel, { postModel } from "../../lib/fetchModelData";
 
-function TopBar({ user, setUser, advanced, onToggleAdvanced }) {
+function TopBar({ user, setUser }) {
   const navigate = useNavigate();
 
   const detailMatch = useMatch("/users/:userId");
-  const photosMatch = useMatch("/photos/:userId/*");
-  const commentsMatch = useMatch("/comments/:userId");
+  const photosMatch = useMatch("/photos/:userId");
   const [viewedUser, setViewedUser] = useState(null);
 
-  const match = detailMatch || photosMatch || commentsMatch;
+  const match = detailMatch || photosMatch;
   const userId = match ? match.params.userId : null;
 
   const loggedIn = Boolean(user);
@@ -29,16 +28,7 @@ function TopBar({ user, setUser, advanced, onToggleAdvanced }) {
   if (viewedUser) {
     const name = `${viewedUser.first_name} ${viewedUser.last_name}`;
     if (photosMatch) context = `Photos of ${name}`;
-    else if (commentsMatch) context = `Comments of ${name}`;
     else context = name;
-  }
-
-  function handleToggle(event) {
-    const checked = event.target.checked;
-    onToggleAdvanced(checked);
-    if (!checked && photosMatch) {
-      navigate(`/photos/${photosMatch.params.userId}`);
-    }
   }
 
   async function handleLogout() {
@@ -70,16 +60,6 @@ function TopBar({ user, setUser, advanced, onToggleAdvanced }) {
             <Button color="inherit" component={Link} to="/upload">
               Add Photo
             </Button>
-            <FormControlLabel
-              control={
-                <Checkbox
-                  checked={advanced}
-                  onChange={handleToggle}
-                  sx={{ color: "white", "&.Mui-checked": { color: "white" } }}
-                />
-              }
-              label="Enable Advanced Features"
-            />
             <Button color="inherit" variant="outlined" onClick={handleLogout}>
               Logout
             </Button>

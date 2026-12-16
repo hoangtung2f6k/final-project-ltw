@@ -2,7 +2,6 @@ const express = require("express");
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
 const User = require("../db/userModel");
-const Photo = require("../db/photoModel");
 const verifyToken = require("../middleware/auth");
 const router = express.Router();
 
@@ -46,26 +45,7 @@ router.post("/", async (request, response) => {
 router.get("/list", verifyToken, async (request, response) => {
   try {
     const users = await User.find({}).select("_id first_name last_name");
-    const photos = await Photo.find({});
-
-    const result = users.map((user) => {
-      let photo_count = 0;
-      let comment_count = 0;
-      for (const photo of photos) {
-        if (String(photo.user_id) === String(user._id)) photo_count++;
-        for (const comment of photo.comments) {
-          if (String(comment.user_id) === String(user._id)) comment_count++;
-        }
-      }
-      return {
-        _id: user._id,
-        first_name: user.first_name,
-        last_name: user.last_name,
-        photo_count,
-        comment_count,
-      };
-    });
-    response.status(200).json(result);
+    response.status(200).json(users);
   } catch (error) {
     response.status(500).send(error.message);
   }

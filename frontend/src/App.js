@@ -8,24 +8,17 @@ import TopBar from "./components/TopBar";
 import UserDetail from "./components/UserDetail";
 import UserList from "./components/UserList";
 import UserPhotos from "./components/UserPhotos";
-import UserComments from "./components/UserComments";
 import LoginRegister from "./components/LoginRegister";
 import UploadPhoto from "./components/UploadPhoto";
 
 const App = () => {
   const [user, setUser] = useState(JSON.parse(localStorage.getItem("user")));
-  const [advanced, setAdvanced] = useState(false);
 
   return (
     <Router>
       <Grid container spacing={2}>
         <Grid item xs={12}>
-          <TopBar
-            user={user}
-            setUser={setUser}
-            advanced={advanced}
-            onToggleAdvanced={setAdvanced}
-          />
+          <TopBar user={user} setUser={setUser} />
         </Grid>
 
         {user && (
@@ -41,12 +34,7 @@ const App = () => {
             {user ? (
               <Routes>
                 <Route path="/users/:userId" element={<UserDetail />} />
-                <Route path="/photos/:userId" element={<UserPhotos advanced={advanced} />} />
-                <Route
-                  path="/photos/:userId/:photoId"
-                  element={<UserPhotos advanced={advanced} />}
-                />
-                <Route path="/comments/:userId" element={<UserComments />} />
+                <Route path="/photos/:userId" element={<UserPhotos />} />
                 <Route path="/upload" element={<UploadPhoto user={user} />} />
                 <Route path="*" element={<Navigate to={`/users/${user._id}`} replace />} />
               </Routes>
