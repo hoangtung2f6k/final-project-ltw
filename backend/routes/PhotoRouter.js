@@ -21,6 +21,11 @@ router.get("/photosOfUser/:id", verifyToken, async (request, response) => {
     return response.status(400).send(`Invalid user id: ${id}`);
   }
   try {
+    const owner = await User.findById(id);
+    if (!owner) {
+      return response.status(400).send(`No user with id: ${id}`);
+    }
+
     const photos = await Photo.find({ user_id: id });
 
     const result = [];
